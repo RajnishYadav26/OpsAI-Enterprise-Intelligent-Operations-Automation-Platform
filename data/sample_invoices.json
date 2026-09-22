@@ -1,0 +1,74 @@
+[
+  {
+    "id": "T001",
+    "note": "Clean invoice, all fields present, correct arithmetic",
+    "expected_routing": "auto_process",
+    "text": "Invoice: INV-1001\nVendor: ABC Supplies\nInvoice Date: 2026-09-01\nDue Date: 2026-10-01\nCurrency: NPR\nSubtotal: 100000\nTax: 13000\nDiscount: 0\nTotal: 113000"
+  },
+  {
+    "id": "T002",
+    "note": "Clean invoice, different vendor, correct arithmetic",
+    "expected_routing": "auto_process",
+    "text": "Invoice: INV-2001\nVendor: XYZ Traders\nInvoice Date: 2026-09-02\nDue Date: 2026-10-02\nCurrency: NPR\nSubtotal: 40000\nTax: 5200\nDiscount: 0\nTotal: 45200"
+  },
+  {
+    "id": "T003",
+    "note": "Broken arithmetic - total does not equal subtotal + tax",
+    "expected_routing": "human_review",
+    "text": "Invoice: INV-1003\nVendor: ABC Supplies\nInvoice Date: 2026-09-03\nDue Date: 2026-10-03\nCurrency: NPR\nSubtotal: 100000\nTax: 13000\nDiscount: 0\nTotal: 999999"
+  },
+  {
+    "id": "T004",
+    "note": "Severely incomplete extraction - only invoice number and vendor present, everything else missing -> should reject as unusable",
+    "expected_routing": "rejected",
+    "text": "Invoice: INV-4001\nVendor: Himalayan Traders\nSome unrelated boilerplate text with no structured fields at all."
+  },
+  {
+    "id": "T005",
+    "note": "Exact resubmission of T001 - same invoice number, same vendor",
+    "expected_routing": "rejected",
+    "text": "Invoice: INV-1001\nVendor: ABC Supplies\nInvoice Date: 2026-09-01\nDue Date: 2026-10-01\nCurrency: NPR\nSubtotal: 100000\nTax: 13000\nDiscount: 0\nTotal: 113000"
+  },
+  {
+    "id": "T006",
+    "note": "Near-duplicate of T002 - same vendor, same amount, date within 3 days, but different invoice number (possible typo resubmission)",
+    "expected_routing": "human_review",
+    "text": "Invoice: INV-2002\nVendor: XYZ Traders\nInvoice Date: 2026-09-04\nDue Date: 2026-10-04\nCurrency: NPR\nSubtotal: 40000\nTax: 5200\nDiscount: 0\nTotal: 45200"
+  },
+  {
+    "id": "T007",
+    "note": "Tax exceeds subtotal - unusual, warning not error, otherwise clean",
+    "expected_routing": "human_review",
+    "text": "Invoice: INV-7001\nVendor: Global Freight Co\nInvoice Date: 2026-09-05\nDue Date: 2026-10-05\nCurrency: NPR\nSubtotal: 10000\nTax: 15000\nDiscount: 0\nTotal: 25000"
+  },
+  {
+    "id": "T008",
+    "note": "Due date before invoice date - business rule error",
+    "expected_routing": "human_review",
+    "text": "Invoice: INV-8001\nVendor: Mountain Logistics\nInvoice Date: 2026-09-10\nDue Date: 2026-09-01\nCurrency: NPR\nSubtotal: 20000\nTax: 2600\nDiscount: 0\nTotal: 22600"
+  },
+  {
+    "id": "T009",
+    "note": "Clean invoice, same vendor as T001 but different number/amount/date - should NOT be flagged duplicate",
+    "expected_routing": "auto_process",
+    "text": "Invoice: INV-1009\nVendor: ABC Supplies\nInvoice Date: 2026-09-25\nDue Date: 2026-10-25\nCurrency: NPR\nSubtotal: 75000\nTax: 9750\nDiscount: 0\nTotal: 84750"
+  },
+  {
+    "id": "T010",
+    "note": "Clean invoice with a discount applied, correct arithmetic",
+    "expected_routing": "auto_process",
+    "text": "Invoice: INV-1010\nVendor: Everest Hardware\nInvoice Date: 2026-09-12\nDue Date: 2026-10-12\nCurrency: NPR\nSubtotal: 60000\nTax: 7800\nDiscount: 5000\nTotal: 62800"
+  },
+  {
+    "id": "T011",
+    "note": "Broken arithmetic on a different vendor",
+    "expected_routing": "human_review",
+    "text": "Invoice: INV-1102\nVendor: Everest Hardware\nInvoice Date: 2026-09-13\nDue Date: 2026-10-13\nCurrency: NPR\nSubtotal: 30000\nTax: 3900\nDiscount: 0\nTotal: 50000"
+  },
+  {
+    "id": "T012",
+    "note": "Clean invoice, new vendor, correct arithmetic",
+    "expected_routing": "auto_process",
+    "text": "Invoice: INV-1201\nVendor: Sagarmatha Textiles\nInvoice Date: 2026-09-14\nDue Date: 2026-10-14\nCurrency: NPR\nSubtotal: 55000\nTax: 7150\nDiscount: 0\nTotal: 62150"
+  }
+]
