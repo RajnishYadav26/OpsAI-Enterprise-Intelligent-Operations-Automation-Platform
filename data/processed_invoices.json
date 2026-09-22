@@ -1,0 +1,14 @@
+[
+  {
+    "invoice_number": "INV-900",
+    "vendor": "Himalayan Traders",
+    "invoice_date": "2026-09-18",
+    "due_date": "2026-10-18",
+    "currency": "NPR",
+    "subtotal": "50000",
+    "tax": "6500",
+    "discount": "0",
+    "total": "56500",
+    "line_items": []
+  }
+]

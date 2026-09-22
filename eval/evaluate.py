@@ -5,6 +5,12 @@ Runs the full pipeline against the labeled synthetic invoice dataset
 and reports benchmark numbers: routing accuracy, automation rate,
 and a breakdown of where routing decisions diverged from expectation.
 
+Note: process_document() now returns (result, anomaly_result) since
+Phase 2 added anomaly scoring. This version unpacks that tuple and
+also reports the anomaly-driven escalations separately, since those
+are routing changes the original expected_routing labels didn't
+anticipate (the dataset was built before anomaly detection existed).
+
 Run from the opsai/ root: python eval/evaluate.py
 """
 
@@ -13,8 +19,6 @@ import json
 import sys
 from pathlib import Path
 
-# Allow running this script directly (python eval/evaluate.py) by adding
-# the project root to sys.path, since it lives in a subfolder.
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from src.pipeline import process_document, InvoiceStore
@@ -30,8 +34,6 @@ def load_dataset() -> list[dict]:
 
 
 def run_evaluation(backend: str = "mock") -> None:
-    # Fresh store for each eval run, so results are reproducible and don't
-    # get contaminated by invoices you processed manually while testing.
     if EVAL_STORE_PATH.exists():
         EVAL_STORE_PATH.unlink()
     store = InvoiceStore(path=EVAL_STORE_PATH)
@@ -42,15 +44,18 @@ def run_evaluation(backend: str = "mock") -> None:
 
     for item in dataset:
         try:
-            result = process_document(item["text"], backend=backend, store=store)
+            result, anomaly = process_document(item["text"], backend=backend, store=store)
             correct = result.routing.value == item["expected_routing"]
+            escalated = anomaly is not None and "Escalated from auto-process" in result.routing_reason
             results.append({
                 "id": item["id"],
                 "note": item["note"],
                 "expected": item["expected_routing"],
                 "actual": result.routing.value,
                 "correct": correct,
+                "escalated_by_anomaly": escalated,
                 "overall_confidence": round(result.confidence.overall(), 3),
+                "anomaly_score": anomaly.anomaly_score if anomaly else None,
                 "reason": result.routing_reason,
             })
         except ExtractionError as e:
@@ -65,9 +70,10 @@ def run_evaluation(backend: str = "mock") -> None:
     for r in results:
         routing_counts[r["actual"]] += 1
     automation_rate = routing_counts["auto_process"] / evaluated if evaluated else 0.0
+    anomaly_escalations = sum(1 for r in results if r["escalated_by_anomaly"])
 
     print("=" * 70)
-    print("OpsAI Document Intelligence — Evaluation Report")
+    print("OpsAI Document Intelligence — Evaluation Report (Phase 1 + 2)")
     print("=" * 70)
     print(f"Backend:                 {backend}")
     print(f"Documents in dataset:    {total}")
@@ -75,6 +81,7 @@ def run_evaluation(backend: str = "mock") -> None:
     print(f"Documents evaluated:     {evaluated}")
     print()
     print(f"Routing accuracy:        {correct_count}/{evaluated} = {routing_accuracy:.1%}")
+    print(f"Anomaly-driven escalations: {anomaly_escalations}")
     print()
     print("Routing distribution:")
     print(f"  Auto-processed:        {routing_counts['auto_process']}  ({automation_rate:.1%} automation rate)")
@@ -88,7 +95,8 @@ def run_evaluation(backend: str = "mock") -> None:
         print(f"MISMATCHES ({len(mismatches)}) — routing did not match expected label:")
         print("-" * 70)
         for r in mismatches:
-            print(f"  [{r['id']}] expected={r['expected']} actual={r['actual']}")
+            flag = " [ANOMALY ESCALATION]" if r["escalated_by_anomaly"] else ""
+            print(f"  [{r['id']}] expected={r['expected']} actual={r['actual']}{flag}")
             print(f"      note: {r['note']}")
             print(f"      reason: {r['reason']}")
             print()
