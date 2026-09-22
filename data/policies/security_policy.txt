@@ -1,0 +1,19 @@
+INFORMATION SECURITY POLICY
+Document ID: SEC-POL-004
+Last updated: 2026-03-10
+Classification: Internal - Manager and above only
+
+1. Access Control
+System access follows the principle of least privilege. Employees are
+granted access only to the systems and data required for their role.
+Access reviews are conducted quarterly by department managers.
+
+2. Data Classification
+Company data is classified into four tiers: Public, Internal,
+Confidential, and Restricted. Financial records, vendor banking
+details, and employee compensation data are classified Restricted.
+
+3. Incident Reporting
+Any suspected security incident, including unauthorized access attempts
+or suspicious document content, must be reported to the Security team
+within 24 hours of discovery.

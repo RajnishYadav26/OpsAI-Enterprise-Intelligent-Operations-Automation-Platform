@@ -1,0 +1,18 @@
+PROCUREMENT POLICY
+Document ID: PROC-POL-001
+Last updated: 2026-02-01
+
+1. Vendor Onboarding
+New vendors must be registered in the vendor management system before
+any purchase order can be issued. Registration requires a valid tax
+ID and at least one bank account verification.
+
+2. Purchase Order Limits
+Individual employees may issue purchase orders up to NPR 50,000 without
+additional approval. Purchase orders above this amount require Manager
+sign-off before the order is sent to the vendor.
+
+3. Preferred Vendor List
+Departments are encouraged, but not required, to source from the
+preferred vendor list maintained by Procurement. Non-preferred vendor
+purchases above NPR 200,000 require a documented justification.

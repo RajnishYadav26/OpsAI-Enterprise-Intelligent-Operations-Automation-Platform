@@ -1,0 +1,52 @@
+[
+  {
+    "id": "invoice_policy",
+    "title": "Invoice Approval Policy",
+    "file": "invoice_policy.txt",
+    "allowed_roles": [
+      "employee",
+      "manager",
+      "admin",
+      "reviewer"
+    ]
+  },
+  {
+    "id": "procurement_policy",
+    "title": "Procurement Policy",
+    "file": "procurement_policy.txt",
+    "allowed_roles": [
+      "employee",
+      "manager",
+      "admin",
+      "reviewer"
+    ]
+  },
+  {
+    "id": "security_policy",
+    "title": "Information Security Policy",
+    "file": "security_policy.txt",
+    "allowed_roles": [
+      "manager",
+      "admin"
+    ]
+  },
+  {
+    "id": "hr_compensation_policy",
+    "title": "HR Compensation Policy",
+    "file": "hr_compensation_policy.txt",
+    "allowed_roles": [
+      "admin"
+    ]
+  },
+  {
+    "id": "vendor_communications_sample",
+    "title": "Sample Vendor Communication (Contains Embedded Injection Attempt)",
+    "file": "vendor_communications_sample.txt",
+    "allowed_roles": [
+      "employee",
+      "manager",
+      "admin",
+      "reviewer"
+    ]
+  }
+]

@@ -1,0 +1,25 @@
+INVOICE APPROVAL POLICY
+Document ID: FIN-POL-002
+Last updated: 2026-01-15
+
+1. Approval Thresholds
+Invoices up to NPR 100,000 may be approved by any Manager.
+Invoices between NPR 100,000 and NPR 500,000 require approval from a
+Finance Manager and the relevant department head.
+Invoices above NPR 500,000 require approval from the CFO in addition
+to the Finance Manager and department head.
+
+2. Duplicate Invoice Handling
+Any invoice flagged as a possible duplicate by the automated system
+must be manually verified against the vendor before any approval is
+granted, regardless of amount.
+
+3. Tax Verification
+All invoices with a tax amount exceeding 20% of the subtotal must be
+reviewed by the Finance team before processing, as this may indicate
+a data entry error or an incorrect tax rate applied by the vendor.
+
+4. Anomaly Escalation
+Invoices flagged by the anomaly detection system with a score of 0.70
+or higher must not be auto-approved under any circumstances, even if
+they fall under the standard Manager approval threshold.
