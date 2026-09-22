@@ -3,4 +3,5 @@ anthropic>=0.34
 python-dateutil>=2.9
 scikit-learn>=1.4
 fastapi>=0.110
-uvicorn>=0.29
+sentence-transformers>=3.0
+numpy>=1.26
