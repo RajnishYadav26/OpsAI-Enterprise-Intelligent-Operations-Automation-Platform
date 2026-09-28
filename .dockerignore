@@ -1,0 +1,11 @@
+venv/
+__pycache__/
+*.pyc
+.git/
+.pytest_cache/
+tests/
+models/
+logs/
+data/
+*.pkl
+README.md

@@ -1,0 +1,12 @@
+services:
+  api:
+    build: .
+    ports:
+      # host port 8010 -> container port 8000, reachable from this machine only
+      - "127.0.0.1:8010:8000"
+    environment:
+      OPSAI_API_KEY: ${OPSAI_API_KEY:?set OPSAI_API_KEY before starting}
+    volumes:
+      - ./logs:/app/logs
+      - ./data:/app/data
+    restart: unless-stopped

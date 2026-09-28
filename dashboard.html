@@ -12,22 +12,41 @@
   <h1 class="text-2xl font-bold text-slate-800 mb-1">OpsAI Review Dashboard</h1>
   <p class="text-slate-500 mb-6">Invoices routed to human review, pulled live from the pipeline.</p>
 
-  <!-- Summary stats -->
-  <div id="stats" class="grid grid-cols-2 md:grid-cols-5 gap-3 mb-8"></div>
+  <!-- Login panel: shown until a valid API key is entered -->
+  <div id="login-panel" class="bg-white rounded-xl shadow-sm p-5 mb-8">
+    <div class="font-semibold text-slate-800 mb-2">Sign in</div>
+    <p class="text-sm text-slate-500 mb-3">Enter the API key you set as OPSAI_API_KEY when starting the server. It is kept in memory only and is gone when you close or refresh this page.</p>
+    <div class="flex gap-2">
+      <input id="api-key-input" type="password" placeholder="API key"
+        class="flex-1 border border-slate-300 rounded-lg px-3 py-1.5 text-sm" />
+      <input id="reviewer-input" type="text" placeholder="Your name" value="reviewer"
+        class="w-40 border border-slate-300 rounded-lg px-3 py-1.5 text-sm" />
+      <button onclick="signIn()"
+        class="px-4 py-1.5 bg-slate-800 text-white text-sm rounded-lg hover:bg-slate-900">Connect</button>
+    </div>
+    <div id="login-error" class="hidden text-sm text-red-600 mt-2"></div>
+  </div>
 
-  <!-- Queue -->
-  <div id="queue" class="space-y-4"></div>
-  <div id="empty-state" class="hidden text-center text-slate-400 py-16">
-    No pending reviews — queue is clear.
+  <!-- Dashboard content: hidden until signed in -->
+  <div id="dashboard-content" class="hidden">
+    <div id="stats" class="grid grid-cols-2 md:grid-cols-5 gap-3 mb-8"></div>
+    <div id="queue" class="space-y-4"></div>
+    <div id="empty-state" class="hidden text-center text-slate-400 py-16">
+      No pending reviews — queue is clear.
+    </div>
   </div>
 </div>
 
-<!-- Toast -->
 <div id="toast" class="hidden fixed bottom-6 right-6 bg-slate-900 text-white px-4 py-2 rounded-lg shadow-lg"></div>
 
 <script>
-const API_BASE = "http://127.0.0.1:8000";
-const REVIEWER_NAME = "rajnish"; // hardcoded for demo purposes — a real app would come from auth
+const API_BASE = "http://127.0.0.1:8010";
+
+// Held in memory only. Deliberately NOT written to localStorage or a cookie,
+// so closing or refreshing the page discards it.
+let apiKey = null;
+let reviewerName = "reviewer";
+let refreshTimer = null;
 
 function showToast(message) {
   const toast = document.getElementById("toast");
@@ -36,9 +55,76 @@ function showToast(message) {
   setTimeout(() => toast.classList.add("hidden"), 2500);
 }
 
+// Every request goes through this helper so the key is always attached,
+// and a 401 anywhere sends the user back to the sign-in panel.
+async function apiFetch(path, options = {}) {
+  const headers = Object.assign({}, options.headers || {}, { "X-API-Key": apiKey });
+  const res = await fetch(`${API_BASE}${path}`, Object.assign({}, options, { headers }));
+  if (res.status === 401) {
+    signOut("API key was rejected — please sign in again.");
+    throw new Error("unauthorized");
+  }
+  return res;
+}
+
+function signOut(message) {
+  apiKey = null;
+  if (refreshTimer) clearInterval(refreshTimer);
+  document.getElementById("dashboard-content").classList.add("hidden");
+  document.getElementById("login-panel").classList.remove("hidden");
+  const err = document.getElementById("login-error");
+  if (message) {
+    err.textContent = message;
+    err.classList.remove("hidden");
+  }
+}
+
+async function signIn() {
+  const key = document.getElementById("api-key-input").value.trim();
+  const name = document.getElementById("reviewer-input").value.trim();
+  const err = document.getElementById("login-error");
+  err.classList.add("hidden");
+
+  if (!key) {
+    err.textContent = "Please enter an API key.";
+    err.classList.remove("hidden");
+    return;
+  }
+
+  apiKey = key;
+  reviewerName = name || "reviewer";
+
+  try {
+    // Verify the key against a protected endpoint before revealing the dashboard
+    const res = await apiFetch("/reports/summary");
+    if (!res.ok) throw new Error("Unexpected response: " + res.status);
+  } catch (e) {
+    if (e.message !== "unauthorized") {
+      apiKey = null;
+      err.textContent = "Could not reach the server. Is uvicorn running on port 8000?";
+      err.classList.remove("hidden");
+    }
+    return;
+  }
+
+  document.getElementById("api-key-input").value = "";
+  document.getElementById("login-panel").classList.add("hidden");
+  document.getElementById("dashboard-content").classList.remove("hidden");
+  await refresh();
+  refreshTimer = setInterval(refresh, 10000);
+}
+
+// Escape text before putting it into innerHTML, so a malicious vendor name or
+// routing reason in the log can't inject script into the reviewer's browser.
+function esc(value) {
+  const div = document.createElement("div");
+  div.textContent = value === null || value === undefined ? "" : String(value);
+  return div.innerHTML;
+}
+
 function severityBadge(issue) {
   const color = issue.severity === "error" ? "bg-red-100 text-red-700" : "bg-amber-100 text-amber-700";
-  return `<span class="inline-block px-2 py-0.5 rounded text-xs font-medium ${color}">${issue.field}: ${issue.message}</span>`;
+  return `<span class="inline-block px-2 py-0.5 rounded text-xs font-medium ${color}">${esc(issue.field)}: ${esc(issue.message)}</span>`;
 }
 
 function anomalyBadge(score) {
@@ -48,7 +134,7 @@ function anomalyBadge(score) {
 }
 
 async function loadStats() {
-  const res = await fetch(`${API_BASE}/reports/summary`);
+  const res = await apiFetch("/reports/summary");
   const data = await res.json();
   const cards = [
     { label: "Total documents", value: data.total_documents },
@@ -59,14 +145,14 @@ async function loadStats() {
   ];
   document.getElementById("stats").innerHTML = cards.map(c => `
     <div class="bg-white rounded-xl shadow-sm p-4 text-center">
-      <div class="text-2xl font-bold text-slate-800">${c.value}</div>
-      <div class="text-xs text-slate-500 mt-1">${c.label}</div>
+      <div class="text-2xl font-bold text-slate-800">${esc(c.value)}</div>
+      <div class="text-xs text-slate-500 mt-1">${esc(c.label)}</div>
     </div>
   `).join("");
 }
 
 async function loadQueue() {
-  const res = await fetch(`${API_BASE}/reviews`);
+  const res = await apiFetch("/reviews");
   const items = await res.json();
 
   const queueEl = document.getElementById("queue");
@@ -80,16 +166,16 @@ async function loadQueue() {
   emptyEl.classList.add("hidden");
 
   queueEl.innerHTML = items.map(item => `
-    <div class="bg-white rounded-xl shadow-sm p-5" data-id="${item.document_id}">
+    <div class="bg-white rounded-xl shadow-sm p-5" data-id="${esc(item.document_id)}">
       <div class="flex justify-between items-start mb-2">
         <div>
-          <div class="font-semibold text-slate-800">${item.invoice_number}</div>
-          <div class="text-sm text-slate-500">${item.vendor}</div>
+          <div class="font-semibold text-slate-800">${esc(item.invoice_number)}</div>
+          <div class="text-sm text-slate-500">${esc(item.vendor)}</div>
         </div>
         <div class="text-xs text-slate-400">confidence: ${(item.overall_confidence * 100).toFixed(0)}%</div>
       </div>
 
-      <div class="text-sm text-slate-600 mb-3">${item.routing_reason}</div>
+      <div class="text-sm text-slate-600 mb-3">${esc(item.routing_reason)}</div>
 
       <div class="flex flex-wrap gap-2 mb-4">
         ${item.issues.map(severityBadge).join("")}
@@ -97,9 +183,9 @@ async function loadQueue() {
       </div>
 
       <div class="flex gap-2">
-        <button onclick="decide('${item.document_id}', 'approve')"
+        <button onclick="decide('${esc(item.document_id)}', 'approve')"
           class="px-4 py-1.5 bg-green-600 text-white text-sm rounded-lg hover:bg-green-700">Approve</button>
-        <button onclick="decide('${item.document_id}', 'reject')"
+        <button onclick="decide('${esc(item.document_id)}', 'reject')"
           class="px-4 py-1.5 bg-red-600 text-white text-sm rounded-lg hover:bg-red-700">Reject</button>
       </div>
     </div>
@@ -107,26 +193,36 @@ async function loadQueue() {
 }
 
 async function decide(documentId, action) {
-  const res = await fetch(`${API_BASE}/reviews/${documentId}/${action}`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ reviewer: REVIEWER_NAME, note: `${action}d via dashboard` }),
-  });
-  if (!res.ok) {
-    showToast("Action failed — check the console");
-    console.error(await res.text());
-    return;
+  try {
+    const res = await apiFetch(`/reviews/${documentId}/${action}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ reviewer: reviewerName, note: `${action}d via dashboard` }),
+    });
+    if (!res.ok) {
+      showToast("Action failed — check the console");
+      console.error(await res.text());
+      return;
+    }
+    showToast(`Invoice ${action}d`);
+    await refresh();
+  } catch (e) {
+    if (e.message !== "unauthorized") console.error(e);
   }
-  showToast(`Invoice ${action}d`);
-  await refresh();
 }
 
 async function refresh() {
-  await Promise.all([loadStats(), loadQueue()]);
+  try {
+    await Promise.all([loadStats(), loadQueue()]);
+  } catch (e) {
+    if (e.message !== "unauthorized") console.error(e);
+  }
 }
 
-refresh();
-setInterval(refresh, 10000); // auto-refresh every 10s so the queue stays live
+// Let Enter in the key field submit the sign-in form
+document.getElementById("api-key-input").addEventListener("keydown", (e) => {
+  if (e.key === "Enter") signIn();
+});
 </script>
 
 </body>
