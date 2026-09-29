@@ -5,11 +5,9 @@ Runs the full pipeline against the labeled synthetic invoice dataset
 and reports benchmark numbers: routing accuracy, automation rate,
 and a breakdown of where routing decisions diverged from expectation.
 
-Note: process_document() now returns (result, anomaly_result) since
-Phase 2 added anomaly scoring. This version unpacks that tuple and
-also reports the anomaly-driven escalations separately, since those
-are routing changes the original expected_routing labels didn't
-anticipate (the dataset was built before anomaly detection existed).
+Exit code: 0 if every routing decision matched its expected label and
+there were no extraction failures, 1 otherwise. That is what lets CI
+fail a build when a change quietly breaks routing behavior.
 
 Run from the opsai/ root: python eval/evaluate.py
 """
@@ -33,7 +31,8 @@ def load_dataset() -> list[dict]:
     return json.loads(DATASET_PATH.read_text())
 
 
-def run_evaluation(backend: str = "mock") -> None:
+def run_evaluation(backend: str = "mock") -> bool:
+    """Returns True only if everything matched and nothing failed."""
     if EVAL_STORE_PATH.exists():
         EVAL_STORE_PATH.unlink()
     store = InvoiceStore(path=EVAL_STORE_PATH)
@@ -112,6 +111,9 @@ def run_evaluation(backend: str = "mock") -> None:
 
     print("=" * 70)
 
+    return not mismatches and not extraction_failures
+
 
 if __name__ == "__main__":
-    run_evaluation(backend="mock")
+    ok = run_evaluation(backend="mock")
+    sys.exit(0 if ok else 1)

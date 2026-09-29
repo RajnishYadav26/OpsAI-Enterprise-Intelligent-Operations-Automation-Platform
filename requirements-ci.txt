@@ -1,0 +1,7 @@
+pydantic>=2.6
+python-dateutil>=2.9
+anthropic>=0.34
+scikit-learn>=1.4
+numpy>=1.26
+fastapi>=0.110
+pytest>=8.0
